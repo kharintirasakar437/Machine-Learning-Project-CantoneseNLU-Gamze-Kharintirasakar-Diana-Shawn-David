@@ -7,9 +7,10 @@ bootstrap 95% confidence intervals and paired differences (same method as script
     python scripts/final_test.py                  # VALIDATION split: dry run, writes results/final_valid*
     python scripts/final_test.py --final --knn    # TEST split, run ONCE: writes results/final_test*
 
-The test split is locked: --final refuses to run if results/final_test.csv already exists.
-To check the committed results, use `python reproduce.py`: it re-runs this script with
---out-dir results/reproduced (nothing in results/ is overwritten) and compares the two tables.
+The test split is locked: once results/final_test.csv exists, --final refuses to fit and predict
+again, whatever --out-dir is. The only thing still allowed on test is --rescore: recompute the
+table, CIs and figure from the committed per-sentence test predictions (no model sees the test
+sentences again). `python reproduce.py` uses this, writing to results/reproduced/.
 """
 import os
 
@@ -69,6 +70,26 @@ def knn_predict(task, train, held, split):
     return model.predict(knn_embeddings(task, split, held["sentence"].tolist())), f"k={k}"
 
 
+def model_settings(task, names):
+    """Settings column for the models in `names`, recomputed from the tuning CSVs (no fitting)."""
+    settings = {name: setting for name, (_, setting) in final_models(task).items()}
+    settings["majority"] = ""
+    for seed in SEEDS:
+        settings[f"stratified (seed {seed})"] = f"seed={seed}"
+    if "LaBSE + kNN" in names:
+        settings["LaBSE + kNN"] = f"k={int(best_row('tune_knn_labse.csv', task)['k'])}"
+    return {name: settings[name] for name in names}
+
+
+def committed_predictions(task, split):
+    """Held-out split and predictions read back from results/final_{split}_predictions_{task}.csv."""
+    saved = pd.read_csv(RESULTS / f"final_{split}_predictions_{task}.csv")
+    pred_cols = [c for c in saved.columns if c.startswith("pred: ")]
+    held = saved.drop(columns=pred_cols)
+    preds = {c[len("pred: "):]: saved[c].to_numpy() for c in pred_cols}
+    return held, preds, model_settings(task, list(preds))
+
+
 def predictions(task, split, use_knn):
     """Fit every model once on train; return the held-out split, predictions and settings."""
     train, held = load_split(task, "train"), load_split(task, split)
@@ -92,8 +113,7 @@ def predictions(task, split, use_knn):
 
 # ---------------------------------------------------------------- scores and uncertainty
 
-def evaluate_task(task, split, use_knn, rng):
-    held, preds, settings = predictions(task, split, use_knn)
+def evaluate_task(task, split, held, preds, settings, rng):
     classes = sorted(held["label"].unique())
     code = {c: i for i, c in enumerate(classes)}
     y = held["label"].map(code).to_numpy()
@@ -129,11 +149,10 @@ def evaluate_task(task, split, use_knn, rng):
                        "diff_macro_f1": point[best] - point[name], "diff_lo": lo, "diff_hi": hi,
                        "p_best_not_better": (diff <= 0).mean(), "n_boot": N_BOOT})
 
-    # Per-sentence predictions, for the error analysis
+    # Per-sentence predictions of every model (error analysis; reproduce.py rescores from these)
     out = held.copy()
     for name, p in preds.items():
-        if not name.startswith("stratified"):
-            out[f"pred: {name}"] = p
+        out[f"pred: {name}"] = p
     return table, pd.DataFrame(paired), out
 
 
@@ -191,20 +210,30 @@ def main():
                         help="include LaBSE + kNN (uses the embeddings/ cache, else encodes with LaBSE)")
     parser.add_argument("--out-dir", type=Path, default=RESULTS,
                         help="output folder (reproduce.py uses results/reproduced)")
+    parser.add_argument("--rescore", action="store_true",
+                        help="no fitting: rescore the committed per-sentence predictions in results/")
     args = parser.parse_args()
 
     split = "test" if args.final else "valid"
+    if args.rescore and args.out_dir.resolve() == RESULTS.resolve():
+        sys.exit("--rescore must write to another folder (e.g. --out-dir results/reproduced).")
+    if args.final and not args.rescore:
+        # The lock checks results/ whatever --out-dir is, so a second test run is impossible
+        if (RESULTS / "final_test.csv").exists():
+            sys.exit("results/final_test.csv already exists: the test split has been used. "
+                     "Not fitting and predicting again (use --rescore to recompute the table).")
+        print("WARNING: evaluating on the TEST split. This is done once, for the final report.\n")
     args.out_dir.mkdir(parents=True, exist_ok=True)
     prefix = args.out_dir / f"final_{split}"
-    if args.final and args.out_dir.resolve() == RESULTS.resolve():
-        if Path(f"{prefix}.csv").exists():
-            sys.exit(f"{prefix}.csv already exists: the test split has been used. Not running again.")
-        print("WARNING: evaluating on the TEST split. This is done once, for the final report.\n")
 
-    rng = np.random.default_rng(SEED)
+    rng = np.random.default_rng(SEED)  # same bootstrap resamples as the original run
     tables, paired = [], []
     for task in TASKS:
-        table, pair, preds = evaluate_task(task, split, args.knn, rng)
+        if args.rescore:
+            held, preds, settings = committed_predictions(task, split)
+        else:
+            held, preds, settings = predictions(task, split, args.knn)
+        table, pair, preds = evaluate_task(task, split, held, preds, settings, rng)
         tables.append(table)
         paired.append(pair)
         preds.to_csv(f"{prefix}_predictions_{task}.csv", index=False)
