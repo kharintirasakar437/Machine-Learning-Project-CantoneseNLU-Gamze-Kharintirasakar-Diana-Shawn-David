@@ -60,3 +60,6 @@ $RECYCLE.BIN/
 # Note:
 # Result tables and figures under results/ are intentionally tracked.
 # Any reported result should be reproducible from scripts in this repository.
+
+# Output of reproduce.py (regenerated locally, compared with the committed results)
+results/reproduced/

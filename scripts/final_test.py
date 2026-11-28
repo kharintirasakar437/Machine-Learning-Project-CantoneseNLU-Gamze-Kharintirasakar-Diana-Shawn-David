@@ -8,6 +8,8 @@ bootstrap 95% confidence intervals and paired differences (same method as script
     python scripts/final_test.py --final --knn    # TEST split, run ONCE: writes results/final_test*
 
 The test split is locked: --final refuses to run if results/final_test.csv already exists.
+To check the committed results, use `python reproduce.py`: it re-runs this script with
+--out-dir results/reproduced (nothing in results/ is overwritten) and compares the two tables.
 """
 import os
 
@@ -187,11 +189,14 @@ def main():
                         help="evaluate ONCE on the locked test split (default: validation)")
     parser.add_argument("--knn", action="store_true",
                         help="include LaBSE + kNN (uses the embeddings/ cache, else encodes with LaBSE)")
+    parser.add_argument("--out-dir", type=Path, default=RESULTS,
+                        help="output folder (reproduce.py uses results/reproduced)")
     args = parser.parse_args()
 
     split = "test" if args.final else "valid"
-    prefix = RESULTS / f"final_{split}"
-    if args.final:
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+    prefix = args.out_dir / f"final_{split}"
+    if args.final and args.out_dir.resolve() == RESULTS.resolve():
         if Path(f"{prefix}.csv").exists():
             sys.exit(f"{prefix}.csv already exists: the test split has been used. Not running again.")
         print("WARNING: evaluating on the TEST split. This is done once, for the final report.\n")
