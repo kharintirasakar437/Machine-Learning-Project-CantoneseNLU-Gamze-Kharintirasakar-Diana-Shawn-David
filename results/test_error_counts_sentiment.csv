@@ -1,0 +1,7 @@
+label,prediction,count
+ok,smile,82
+smile,ok,70
+ok,cry,50
+cry,ok,43
+cry,smile,6
+smile,cry,6

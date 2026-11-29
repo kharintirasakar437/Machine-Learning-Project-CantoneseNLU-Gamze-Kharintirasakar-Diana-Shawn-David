@@ -97,7 +97,8 @@ agreed edits from the contract revision notes to the contract.
 
 | Date | Member | Contribution | Evidence | Reviewed by |
 |---|---|---|---|---|
-| | | | | |
+| 2026-11-28 | David Zajac | Reviewed the Milestone 6 final-test and reproduction workflow before the locked test run; identified that the initial reproduction path could re-run the test split through a different output directory, requested a stricter test lock, and re-reviewed the corrected implementation before approval. | PR review for `m6-final-test`; `scripts/final_test.py`; `reproduce.py` | Gamze Esen-Erdemir |
+| 2026-11-29 | David Zajac | Final-test error analysis for sentiment and language detection using the committed E17 prediction files: generated misclassification tables and direction counts, confirmed that 245/257 sentiment errors involved the neutral `ok` class and 468/472 language-detection errors involved the code-mixed class, selected representative test errors, and verified the Section 4.2 findings for the final report. | `scripts/test_error_analysis.py`, `results/test_error_analysis_sentiment.csv`, `results/test_error_analysis_ld.csv`, `results/test_error_counts_sentiment.csv`, `results/test_error_counts_ld.csv`, `results/test_error_summary.csv`, `results/test_error_selected_examples.csv`, branch `m6-test-error-analysis` | |
 
 ## M7 — Individual reflection and oral defence (due Dec 7, 2026)
 
