@@ -2,7 +2,7 @@
 
     python reproduce.py          # about 5 min on a laptop CPU
     python reproduce.py --knn    # also LaBSE + kNN on validation (slow without the embeddings/
-                                 # cache: encodes about 48,000 sentences with LaBSE)
+                                 # cache: encodes about 56,000 train and validation sentences with LaBSE)
 
 Two steps, both written to results/reproduced/ (nothing committed in results/ is overwritten):
 
