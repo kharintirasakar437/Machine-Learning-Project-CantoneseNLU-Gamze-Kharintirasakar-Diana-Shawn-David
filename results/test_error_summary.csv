@@ -1,0 +1,3 @@
+task,total_errors,focus_class,errors_involving_focus_class,pct_involving_focus_class,direct_pure_class_confusions
+sentiment,257,ok,245,95.3307392996109,12
+ld,472,2,468,99.15254237288136,4
