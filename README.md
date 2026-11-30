@@ -27,7 +27,9 @@ used **once** (Nov 29, 2026, run E17 in [`experiments/LOG.md`](experiments/LOG.m
 
 ### 2. Environment
 
-- Python 3.13.14 (tested; 3.10–3.12 also ran in M3 with at most ±0.001 differences), CPU only, no GPU or API keys.
+- **Python 3.12 or newer** (the pinned scipy 1.18.1 does not install on 3.11 or older). Tested on
+  Windows 11 with Python 3.13.14 and, from a fresh clone on a second machine, Python 3.13.9; CPU
+  only, no GPU or API keys.
 - Package versions pinned in [`requirements.txt`](requirements.txt); install steps under [Setup](#setup).
 - About 2 GB of extra disk only if LaBSE is downloaded (`--knn` without the embedding cache).
 
@@ -55,8 +57,9 @@ python reproduce.py
   Both tables are then compared, model by model, with the committed ones.
 - **Seeds:** 3052 for everything (bootstrap with B = 1000 resamples, LD resampled by `source_id`);
   stratified baseline with seeds 3052, 3053 and 3054 (mean ± SD).
-- **Runtime:** about 5 minutes on a laptop CPU (303 s in our run; most of it is fitting the two
-  logistic regressions). `python reproduce.py --knn` also refits LaBSE + kNN on validation; that
+- **Runtime:** about 3–5 minutes on a laptop CPU (303 s and 152 s on our two test machines; most
+  of it is fitting the two logistic regressions). Installing the requirements takes about 5 more
+  minutes the first time, mostly for PyTorch (needed by sentence-transformers). `python reproduce.py --knn` also refits LaBSE + kNN on validation; that
   downloads LaBSE and encodes about 56,000 train and validation sentences unless the `embeddings/` cache is present.
 - **Outputs** (in `results/reproduced/`, git-ignored, so nothing committed is overwritten):
   `final_test.csv` (main table), `final_test.png` (main figure), `final_test_paired.csv` (paired
@@ -258,7 +261,12 @@ These issues will be independently verified before any cleaning decisions are ma
 
 ## Setup
 
-Tested with Python 3.13.14; package versions are pinned in `requirements.txt`.
+Tested with Python 3.13.14 and 3.13.9; **Python 3.12 or newer is required** (the pinned scipy
+1.18.1 does not install on older versions). Package versions are pinned in `requirements.txt`.
+
+**Windows: clone into a short path** (e.g. `C:\dev\cantonlu`). Inside a long or deeply nested
+folder, installing PyTorch can fail because of the Windows path-length limit. Alternatively,
+enable long paths in Windows.
 
 Create a Python virtual environment:
 
