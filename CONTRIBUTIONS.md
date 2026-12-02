@@ -90,7 +90,7 @@ agreed edits from the contract revision notes to the contract.
 
 | Date | Member | Contribution | Evidence | Reviewed by |
 |---|---|---|---|---|
-| | | | | |
+| 2026-12-02 | Shawn Xiao | Uploaded the LaBSE embedding cache (`embeddings/labse_*_train.npy`, `*_valid.npy`) to the shared drive for the final test run; checked the kNN/LaBSE claims in report Sections 3 and 4.2 against `results/tune_knn_labse.csv`, `results/final_test.csv` and `results/final_test_predictions_ld.csv` (recomputed per-class F1, matched exactly); recorded the limitations/feedback-response video segment | `embeddings/labse_*_train.npy`, `embeddings/labse_*_valid.npy`, `results/tune_knn_labse.csv`, `results/final_test.csv`, `results/final_test_predictions_ld.csv` | |
 
 ## M7 — Individual reflection and oral defence (due Dec 7, 2026)
 
