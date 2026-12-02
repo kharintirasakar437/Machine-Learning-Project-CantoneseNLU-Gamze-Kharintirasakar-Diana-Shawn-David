@@ -11,6 +11,98 @@ Fall 2026 — **Group 3, Team CantoneseNLU**
 - Shawn Xiao
 - Gamze Esen-Erdemir
 
+## Final Release (Milestone 6): Reproducing the Main Result
+
+### 1. Summary
+
+We add the missing naive and classical baseline layer to the CantoNLU benchmark on two tasks,
+**sentiment analysis** (OpenRice reviews, 3 balanced classes) and **language detection**
+(Cantonese / Mandarin / code-mixed). Models: majority and stratified baselines, character n-gram
+TF-IDF with Multinomial Naive Bayes and with L2 logistic regression, and kNN on frozen LaBSE
+sentence embeddings. Hyperparameters were selected on validation only; the locked test split was
+used **once** (Nov 29, 2026, run E17 in [`experiments/LOG.md`](experiments/LOG.md)). Main result
+(test macro-F1, 95% bootstrap CI): TF-IDF + logistic regression is best on both tasks,
+**0.741 [0.715, 0.765]** on sentiment (not reliably better than Naive Bayes, 0.728) and
+**0.752 [0.731, 0.770]** on language detection, where frozen LaBSE + kNN stays near chance (0.383).
+
+### 2. Environment
+
+- **Python 3.12 or newer** (the pinned scipy 1.18.1 does not install on 3.11 or older). Tested on
+  Windows 11 with Python 3.13.14 and, from a fresh clone on a second machine, Python 3.13.9; CPU
+  only, no GPU or API keys.
+- Package versions pinned in [`requirements.txt`](requirements.txt); install steps under [Setup](#setup).
+- About 2 GB of extra disk only if LaBSE is downloaded (`--knn` without the embedding cache).
+
+### 3. Data
+
+The data are not redistributed (CC BY 4.0, attributed to the CantoNLU authors). Download them from
+upstream CantoNLU at commit `2283874` as described in [`data/README.md`](data/README.md) and
+[Getting the Data](#getting-the-data). The train, validation **and** test files of both tasks must
+be present (`data/sentiment/*.jsonl`, `data/ld/ld_*.jsonl`); the test files are only read to
+recompute the committed test table, never to fit or apply a model again.
+
+### 4. Main Result Regeneration
+
+From the repository root, with the environment active and the data in place:
+
+```bash
+python reproduce.py
+```
+
+- **What it does:** (1) fits every model again on train, with the hyperparameters read from the
+  committed tuning CSVs, and scores it on validation; (2) recomputes the main test table, its
+  confidence intervals and the main figure from the committed per-sentence test predictions
+  (`results/final_test_predictions_*.csv`). The test split is locked: no model is fitted or
+  applied to the test sentences again, and `scripts/final_test.py --final` refuses a second run.
+  Both tables are then compared, model by model, with the committed ones.
+- **Seeds:** 3052 for everything (bootstrap with B = 1000 resamples, LD resampled by `source_id`);
+  stratified baseline with seeds 3052, 3053 and 3054 (mean ± SD).
+- **Runtime:** about 3–5 minutes on a laptop CPU (303 s and 152 s on our two test machines; most
+  of it is fitting the two logistic regressions). Installing the requirements takes about 5 more
+  minutes the first time, mostly for PyTorch (needed by sentence-transformers). `python reproduce.py --knn` also refits LaBSE + kNN on validation; that
+  downloads LaBSE and encodes about 56,000 train and validation sentences unless the `embeddings/` cache is present.
+- **Outputs** (in `results/reproduced/`, git-ignored, so nothing committed is overwritten):
+  `final_test.csv` (main table), `final_test.png` (main figure), `final_test_paired.csv` (paired
+  differences), `final_test_all.csv` (every seed), and the same four `final_valid*` files.
+  The committed originals are in `results/`.
+
+### 5. Expected Output
+
+The script ends with two comparisons and exits with code 0 if both match:
+
+```text
+MATCH: all 8 macro-F1 values agree with results/final_valid.csv (within 0.001).
+...
+     task                        model  macro_f1_committed  macro_f1_new  difference  match
+sentiment                     majority               0.167         0.167         0.0   True
+sentiment stratified (mean of 3 seeds)               0.328         0.328         0.0   True
+sentiment           tfidf + NB (tuned)               0.728         0.728         0.0   True
+sentiment           tfidf + LR (tuned)               0.741         0.741         0.0   True
+sentiment                  LaBSE + kNN               0.645         0.645         0.0   True
+       ld                     majority               0.265         0.265         0.0   True
+       ld stratified (mean of 3 seeds)               0.334         0.334         0.0   True
+       ld           tfidf + NB (tuned)               0.632         0.632         0.0   True
+       ld           tfidf + LR (tuned)               0.752         0.752         0.0   True
+       ld                  LaBSE + kNN               0.383         0.383         0.0   True
+
+MATCH: all 10 macro-F1 values agree with results/final_test.csv (within 0.001).
+```
+
+Main table, `results/final_test.csv` (test split, macro-F1 with 95% bootstrap CI):
+
+| Model | Sentiment | Language detection |
+|---|---|---|
+| Majority | 0.167 | 0.265 |
+| Stratified (mean ± SD, 3 seeds) | 0.328 ± 0.006 | 0.334 ± 0.008 |
+| TF-IDF + Naive Bayes (tuned) | 0.728 [0.700, 0.754] | 0.632 [0.605, 0.658] |
+| **TF-IDF + logistic regression (tuned)** | **0.741 [0.715, 0.765]** | **0.752 [0.731, 0.770]** |
+| LaBSE + kNN (tuned k) | 0.645 [0.618, 0.673] | 0.383 [0.367, 0.398] |
+
+Paired bootstrap, logistic regression minus Naive Bayes: +0.013 [−0.011, +0.039] on sentiment
+(not significant), +0.120 [+0.095, +0.145] on language detection.
+
+![Test macro-F1 with 95% bootstrap CI](results/final_test.png)
+
 ## Project Overview
 
 Cantonese remains relatively under-resourced in natural language processing compared with higher-resource languages. The [CantoNLU benchmark](https://arxiv.org/abs/2510.20670) evaluates Cantonese natural language understanding across seven tasks using pretrained language models.
@@ -152,8 +244,11 @@ These issues will be independently verified before any cleaning decisions are ma
 ├── src/
 │   ├── data.py                 # loads and checks the official splits
 │   └── train_baselines.py      # naive and TF-IDF baselines, writes results/
-├── scripts/                    # one-off compute checks for the feasibility plan (run from the repo root)
-├── results/                    # generated result tables (tracked on purpose)
+├── scripts/                    # tuning, uncertainty, learning curves, final_test.py (run from the repo root)
+├── experiments/LOG.md          # experiment log with run index (E01–E17)
+├── results/                    # generated result tables (tracked on purpose); final_test* = main result
+├── embeddings/                 # LaBSE embedding cache; local only, ignored by Git
+├── reproduce.py                # one command: regenerate and check the main result
 ├── report/                     # milestone submissions (PDF)
 ├── AI_USE.md                   # AI assistance log
 ├── CONTRIBUTIONS.md            # team contribution record
@@ -166,7 +261,12 @@ These issues will be independently verified before any cleaning decisions are ma
 
 ## Setup
 
-Tested with Python 3.13.14; package versions are pinned in `requirements.txt`.
+Tested with Python 3.13.14 and 3.13.9; **Python 3.12 or newer is required** (the pinned scipy
+1.18.1 does not install on older versions). Package versions are pinned in `requirements.txt`.
+
+**Windows: clone into a short path** (e.g. `C:\dev\cantonlu`). Inside a long or deeply nested
+folder, installing PyTorch can fail because of the Windows path-length limit. Alternatively,
+enable long paths in Windows.
 
 Create a Python virtual environment:
 
@@ -241,13 +341,17 @@ for the stratified benchmark).
 The committed table was generated in the tested Python 3.13.14 environment. Other Python versions
 may produce very small numerical differences.
 
-Final evaluation on the locked test split happens **once**, after model selection is complete:
-
-```bash
-python src/train_baselines.py --final   # prints a warning; writes results/baseline_test.csv
-```
+Final evaluation on the locked test split happens **once**, after model selection is complete.
+In Milestone 6 this was done with `python scripts/final_test.py --final --knn` (Nov 29, 2026, run
+E17), which evaluates the tuned models rather than these defaults; the `--final` flag of
+`train_baselines.py` was never used. To check the final results, run `python reproduce.py` (see
+[Main Result Regeneration](#4-main-result-regeneration)).
 
 ## Results
+
+The final results (test split, Milestone 6) are in the
+[Expected Output](#5-expected-output) section above. The table below is kept as the Milestone 3
+record: default settings, validation split.
 
 Baselines on the **validation** split (Milestone 3), from `results/baseline_valid.csv`.
 Default hyperparameters; character 1–3-gram TF-IDF.
@@ -264,7 +368,8 @@ Default hyperparameters; character 1–3-gram TF-IDF.
 | Language detection | TF-IDF + Logistic Regression | 0.756 | 0.599 | 0.756 | 0.721 |
 
 Naive Bayes predicts the code-mixed class for every language-detection sentence, so it does not
-beat the majority benchmark; this is analysed in the Milestone 3 memo.
+beat the majority benchmark; this is analysed in the Milestone 3 memo. (Fixed in Milestone 5:
+with a tuned smoothing parameter, alpha = 0.003, Naive Bayes reaches 0.646 validation macro-F1.)
 
 **Reproducibility across machines.** Team members re-ran the script on their own Windows machines
 (Python 3.10, 3.11, 3.12 and 3.13). Every value matched except language-detection logistic regression,
@@ -280,8 +385,8 @@ No result should be treated as final unless it can be regenerated from code in t
 
 ## Current Status
 
-Milestones 1 and 2 are complete. Current work is focused on **Milestone 3: Baseline Reproduction**
-(data pipeline, naive and course-level baselines, baseline table, discrepancy analysis).
+Milestones 1–5 are complete. The test split was used once on Nov 29, 2026 (run E17). Current work:
+**Milestone 6**, final report, presentation and repository release.
 
 ## Milestones
 

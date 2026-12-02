@@ -1,0 +1,7 @@
+true_label,predicted_label,count
+2,1,150
+2,0,126
+1,2,125
+0,2,95
+1,0,3
+0,1,2
