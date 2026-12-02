@@ -122,17 +122,20 @@ The goal is not necessarily to outperform pretrained language models. Instead, w
 - **RQ2.** Does a fixed multilingual embedding representation improve performance over character-level TF-IDF without requiring full fine-tuning?
 - **RQ3.** How does performance change with training-set size, and what types of examples are most often misclassified?
 
-## Planned Models
+## Models
 
 | Tier | Model | Status |
 |---|---|---|
-| Naive | Majority-class prediction | committed |
-| Naive | Stratified-random prediction | committed |
-| Classical | Character n-gram (1-3) TF-IDF + Multinomial Naive Bayes | committed |
-| Classical | Character n-gram (1-3) TF-IDF + L2 logistic regression | committed |
-| Embedding | kNN on fixed multilingual sentence embeddings (LaBSE, inference only) | committed |
-| Complex | Gradient boosting or MLP | Optional, only if feasibility is confirmed |
-| Stretch | Pilot zero-/few-shot evaluation of one generative LLM on one task | Stretch goal |
+| Naive | Majority-class prediction | done |
+| Naive | Stratified-random prediction (3 seeds) | done |
+| Classical | Character n-gram TF-IDF + Multinomial Naive Bayes (tuned: char 1–3, α = 0.01 / 0.003) | done |
+| Classical | Character n-gram TF-IDF + L2 logistic regression (tuned: char 1–2, C = 30) | done |
+| Embedding | kNN on fixed multilingual sentence embeddings (LaBSE, inference only; tuned k = 41 / 1) | done |
+| Complex | Gradient boosting or MLP | not pursued (optional in the plan) |
+| Stretch | Pilot zero-/few-shot evaluation of one generative LLM on one task | not pursued (stretch goal) |
+
+Tuned values are given as sentiment / language detection where they differ; the search spaces are
+in `experiments/LOG.md` (E06–E10).
 
 ## Experimental Protocol
 
@@ -221,7 +224,7 @@ Current split sizes:
 | Validation | 2,425 |
 | Test | 2,341 |
 
-We keep all three classes, as in the CantoNLU paper, so that our results are comparable with the published ones. A two-class version (Cantonese vs. Mandarin) may be run as an ablation.
+We keep all three classes, as in the CantoNLU paper, so that our results are comparable with the published ones. A two-class version (Cantonese vs. Mandarin) was not run; it is listed as a next step in the final report.
 
 Initial inspection identified possible data-quality issues, including:
 
@@ -230,7 +233,9 @@ Initial inspection identified possible data-quality issues, including:
 - possible label noise in code-mixed examples
 - inconsistencies between some documentation and dataset-generation code
 
-These issues will be independently verified before any cleaning decisions are made.
+These issues were verified in the EDA (`notebooks/language_detection_eda.ipynb`; details in
+`DATA_CARD.md`). No cleaning was applied: all results use the released data unchanged, so that
+they stay comparable with the published scores; the label conflicts are reported as a limitation.
 
 ## Repository Structure
 
@@ -245,7 +250,7 @@ These issues will be independently verified before any cleaning decisions are ma
 │   ├── data.py                 # loads and checks the official splits
 │   └── train_baselines.py      # naive and TF-IDF baselines, writes results/
 ├── scripts/                    # tuning, uncertainty, learning curves, final_test.py (run from the repo root)
-├── experiments/LOG.md          # experiment log with run index (E01–E17)
+├── experiments/LOG.md          # experiment log with run index (E01–E18)
 ├── results/                    # generated result tables (tracked on purpose); final_test* = main result
 ├── embeddings/                 # LaBSE embedding cache; local only, ignored by Git
 ├── reproduce.py                # one command: regenerate and check the main result
@@ -422,7 +427,7 @@ A third CantoNLU task will only be added if sentiment analysis and language dete
 Human-performance measurement is outside the scope of this CSCI 3052U course project; it belongs to
 the Lee Language Lab's parallel annotation effort.
 
-A small pilot evaluation of one generative LLM on one task remains a stretch goal and does not affect the project's core success criteria.
+A small pilot evaluation of one generative LLM on one task was a stretch goal and was not pursued; it did not affect the project's core success criteria. No third CantoNLU task was added.
 
 ## License and Attribution
 

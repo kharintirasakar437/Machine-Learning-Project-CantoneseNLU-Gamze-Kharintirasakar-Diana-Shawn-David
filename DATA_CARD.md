@@ -1,12 +1,12 @@
 # Data Card
 
-> Status: Draft for Milestone 2. Dataset sources and licensing have been identified. Exploratory analysis and final preprocessing decisions are still in progress.
+> Status: Final (Milestone 6, Dec 2026). Written for Milestone 2 and updated since: the EDA is complete, the three-class language-detection task was kept, and no cleaning was applied (all results use the released data unchanged). Sections marked "Planned" describe the M2 plan; their outcome is noted below them.
 
 ## Shared Licensing and Attribution
 
 The CantoNLU project lead confirmed by email that the project code and datasets are available under the Creative Commons Attribution 4.0 International (CC BY 4.0) license. Our group has permission to use the data and code for this project provided that appropriate attribution is given to the CantoNLU authors.
 
-The original CantoNLU repository and related paper will be cited in the final project documentation.
+The original CantoNLU repository and related paper are cited in the README and the final report (Min et al., 2025, arXiv:2510.20670).
 
 # 1. Sentiment Analysis Dataset
 
@@ -71,7 +71,7 @@ Exploratory data analysis confirmed:
 - similar average and median review lengths across all three splits
 - a small number of long review outliers, including a maximum training length of 4,720 characters
 
-These findings will be independently verified during exploratory data analysis.
+These findings come from the sentiment EDA (`notebooks/sentiment_eda.ipynb`).
 
 ## Planned Preprocessing
 
@@ -84,6 +84,8 @@ The team plans to:
 - use character-level TF-IDF features for classical models
 
 Any fitted preprocessing tools will be trained using the training split only.
+
+Outcome (M6): the checks above were done in the EDA; no text was cleaned or removed. The TF-IDF vectoriser is fitted on the training split only, inside a scikit-learn Pipeline.
 
 ## Evaluation
 
@@ -260,6 +262,8 @@ Before model training, the team will:
 6. document all cleaning decisions
 
 Status (Sept 30, 2026): steps 1–4 are done in `notebooks/language_detection_eda.ipynb`. Steps 5 and 6 are still open. Note for step 5: every label conflict involves label 2, so a 2-class version (labels 0 and 1) would be almost exactly balanced and free of these conflicts, but would drop about two thirds of the data.
+
+Update (M6): step 5 was decided in Milestone 2: the three-class task is kept, as in the CantoNLU paper, so that results are comparable with the published scores. Step 6: no cleaning was applied; the label conflicts and train–test duplicates are reported as limitations in the final report. A two-class variant was not run.
 
 The original dataset files will remain unchanged.
 
